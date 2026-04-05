@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 public class Managers : MonoBehaviour
@@ -77,6 +78,12 @@ public class Managers : MonoBehaviour
         _data.Init();
     }
 
+    public static void InitAsync(Action onComplete = null)
+    {
+        Init();
+        _data.InitAsync(onComplete);
+    }
+
     public static void Clear()
     {
         _event.Clear();
@@ -84,6 +91,8 @@ public class Managers : MonoBehaviour
         _pool.Clear();
         _ui.Clear();
         _scene.Clear();
+        _resource.Clear();
+        _data.Clear();
     }
 
     private void OnApplicationQuit()

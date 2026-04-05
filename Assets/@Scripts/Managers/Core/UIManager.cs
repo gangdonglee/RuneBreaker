@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -16,7 +17,7 @@ public class UIManager
             if (root == null)
             {
                 root = new GameObject("@UI_Root");
-                Object.DontDestroyOnLoad(root);
+                UnityEngine.Object.DontDestroyOnLoad(root);
             }
             return root;
         }
@@ -43,12 +44,14 @@ public class UIManager
         }
     }
 
-    public T ShowSceneUI<T>(string name = null) where T : UI_Scene
-    {
-        if (string.IsNullOrEmpty(name))
-            name = typeof(T).Name;
+    #region Show (Sync - 캐시된 에셋 사용)
 
-        GameObject go = Managers.Resource.Instantiate($"UI/{name}");
+    public T ShowSceneUI<T>(string key = null) where T : UI_Scene
+    {
+        if (string.IsNullOrEmpty(key))
+            key = typeof(T).Name;
+
+        GameObject go = Managers.Resource.Instantiate(key);
         if (go == null)
             return null;
 
@@ -59,12 +62,12 @@ public class UIManager
         return sceneUI;
     }
 
-    public T ShowPopupUI<T>(string name = null) where T : UI_Popup
+    public T ShowPopupUI<T>(string key = null) where T : UI_Popup
     {
-        if (string.IsNullOrEmpty(name))
-            name = typeof(T).Name;
+        if (string.IsNullOrEmpty(key))
+            key = typeof(T).Name;
 
-        GameObject go = Managers.Resource.Instantiate($"UI/{name}");
+        GameObject go = Managers.Resource.Instantiate(key);
         if (go == null)
             return null;
 
@@ -75,12 +78,12 @@ public class UIManager
         return popup;
     }
 
-    public T MakeSubItem<T>(Transform parent = null, string name = null) where T : UI_SubItem
+    public T MakeSubItem<T>(Transform parent = null, string key = null) where T : UI_SubItem
     {
-        if (string.IsNullOrEmpty(name))
-            name = typeof(T).Name;
+        if (string.IsNullOrEmpty(key))
+            key = typeof(T).Name;
 
-        GameObject go = Managers.Resource.Instantiate($"UI/{name}");
+        GameObject go = Managers.Resource.Instantiate(key);
         if (go == null)
             return null;
 
@@ -89,6 +92,69 @@ public class UIManager
 
         return Utils.GetOrAddComponent<T>(go);
     }
+
+    #endregion
+
+    #region Show (Async - Addressables)
+
+    public void ShowSceneUIAsync<T>(string key = null, Action<T> callback = null) where T : UI_Scene
+    {
+        if (string.IsNullOrEmpty(key))
+            key = typeof(T).Name;
+
+        Managers.Resource.InstantiateAsync(key, Root.transform, (go) =>
+        {
+            if (go == null)
+            {
+                callback?.Invoke(null);
+                return;
+            }
+
+            T sceneUI = Utils.GetOrAddComponent<T>(go);
+            SceneUI = sceneUI;
+            callback?.Invoke(sceneUI);
+        });
+    }
+
+    public void ShowPopupUIAsync<T>(string key = null, Action<T> callback = null) where T : UI_Popup
+    {
+        if (string.IsNullOrEmpty(key))
+            key = typeof(T).Name;
+
+        Managers.Resource.InstantiateAsync(key, Root.transform, (go) =>
+        {
+            if (go == null)
+            {
+                callback?.Invoke(null);
+                return;
+            }
+
+            T popup = Utils.GetOrAddComponent<T>(go);
+            _popupStack.Push(popup);
+            callback?.Invoke(popup);
+        });
+    }
+
+    public void MakeSubItemAsync<T>(Transform parent = null, string key = null, Action<T> callback = null) where T : UI_SubItem
+    {
+        if (string.IsNullOrEmpty(key))
+            key = typeof(T).Name;
+
+        Managers.Resource.InstantiateAsync(key, parent, (go) =>
+        {
+            if (go == null)
+            {
+                callback?.Invoke(null);
+                return;
+            }
+
+            callback?.Invoke(Utils.GetOrAddComponent<T>(go));
+        });
+    }
+
+    #endregion
+
+    #region Close
 
     public void ClosePopupUI(UI_Popup popup)
     {
@@ -124,6 +190,8 @@ public class UIManager
     {
         return _popupStack.Count;
     }
+
+    #endregion
 
     public void Clear()
     {

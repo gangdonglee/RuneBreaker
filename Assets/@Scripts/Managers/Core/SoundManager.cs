@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.AddressableAssets;
+using UnityEngine.ResourceManagement.AsyncOperations;
 using static Define;
 
 public class SoundManager
@@ -27,12 +29,26 @@ public class SoundManager
         }
     }
 
-    public void Play(string path, ESound type = ESound.Effect, float pitch = 1.0f)
+    public void Play(string key, ESound type = ESound.Effect, float pitch = 1.0f)
     {
-        AudioClip clip = GetOrLoadAudioClip(path, type);
-        if (clip == null)
+        if (_audioClips.TryGetValue(key, out AudioClip cachedClip))
+        {
+            PlayClip(cachedClip, type, pitch);
             return;
+        }
 
+        Managers.Resource.LoadAsync<AudioClip>(key, (clip) =>
+        {
+            if (clip == null)
+                return;
+
+            _audioClips[key] = clip;
+            PlayClip(clip, type, pitch);
+        });
+    }
+
+    private void PlayClip(AudioClip clip, ESound type, float pitch)
+    {
         AudioSource source = _audioSources[(int)type];
 
         if (type == ESound.Bgm)
@@ -58,20 +74,6 @@ public class SoundManager
     public void SetVolume(ESound type, float volume)
     {
         _audioSources[(int)type].volume = Mathf.Clamp01(volume);
-    }
-
-    private AudioClip GetOrLoadAudioClip(string path, ESound type)
-    {
-        if (_audioClips.TryGetValue(path, out AudioClip clip))
-            return clip;
-
-        string folder = type == ESound.Bgm ? "BGM" : "SFX";
-        clip = Managers.Resource.Load<AudioClip>($"Sounds/{folder}/{path}");
-
-        if (clip != null)
-            _audioClips[path] = clip;
-
-        return clip;
     }
 
     public void Clear()
