@@ -1,0 +1,1453 @@
+{
+  "meta": {
+    "project_id": "rune_breaker",
+    "project_name": "Rune Breaker",
+    "version": "0.1.0",
+    "document_type": "game_design_machine_readable_spec",
+    "language": "ko",
+    "design_status": "draft_mvp",
+    "high_concept": "매치 퍼즐 결과를 전투와 빌드 시너지로 증폭시키는 로그라이크 전투 게임"
+  },
+  "game": {
+    "genre": [
+      "match_puzzle",
+      "turn_based_combat",
+      "roguelike_build"
+    ],
+    "platforms": [
+      "mobile_ios",
+      "mobile_android"
+    ],
+    "target_session_minutes": {
+      "single_battle": {
+        "min": 1,
+        "max": 3
+      },
+      "full_run": {
+        "min": 20,
+        "max": 35
+      }
+    },
+    "design_goals": [
+      "규칙은 직관적이어야 한다",
+      "한 번의 런마다 빌드 방향이 달라져야 한다",
+      "특수룬과 유물 시너지가 큰 폭발감을 만들어야 한다",
+      "퍼즐과 전투가 분리되지 않고 하나의 시스템처럼 느껴져야 한다"
+    ],
+    "non_goals_mvp": [
+      "실시간 PvP",
+      "가챠 중심 수익화",
+      "복수 캐릭터 동시 출시",
+      "복잡한 덱 편집 기능"
+    ]
+  },
+  "core_loop": {
+    "run_loop": [
+      "start_run",
+      "choose_start_bonus",
+      "enter_node",
+      "resolve_battle_or_event_or_shop",
+      "select_reward",
+      "update_build",
+      "advance_map",
+      "fight_boss",
+      "end_run",
+      "grant_meta_reward"
+    ],
+    "battle_loop": [
+      "player_swap",
+      "resolve_matches",
+      "apply_tile_effects",
+      "spawn_special_tiles",
+      "resolve_cascade",
+      "apply_relic_modifiers",
+      "check_enemy_death",
+      "enemy_turn",
+      "check_player_death",
+      "next_turn"
+    ],
+    "core_fun_statement": "퍼즐 자체보다 퍼즐 결과가 빌드 시너지로 증폭되는 순간이 핵심 재미다"
+  },
+  "mvp_scope": {
+    "must_have": [
+      "8x8 puzzle board",
+      "5 basic rune colors",
+      "3 special rune types",
+      "turn based enemy action system",
+      "1 playable character",
+      "2 regions",
+      "2 bosses",
+      "8 normal enemies",
+      "3 elite enemies",
+      "40 relics",
+      "8 active skills",
+      "node based map",
+      "shop nodes",
+      "event nodes",
+      "meta reward on run end",
+      "save/load run state",
+      "basic tutorial"
+    ],
+    "should_have": [
+      "enemy intent display",
+      "keyword tooltip system",
+      "build summary UI",
+      "analytics hooks"
+    ],
+    "nice_to_have": [
+      "daily seed",
+      "challenge modifiers",
+      "second character",
+      "leaderboard"
+    ]
+  },
+  "systems": {
+    "board": {
+      "width": 8,
+      "height": 8,
+      "gravity": "down",
+      "swap_rule": "adjacent_only",
+      "minimum_match_count": 3,
+      "allow_cascade": true,
+      "allow_multiple_match_resolution": true,
+      "tile_spawn_mode": "weighted_random",
+      "base_tile_types": [
+        "fire",
+        "water",
+        "nature",
+        "lightning",
+        "dark"
+      ],
+      "special_tile_generation_rules": [
+        {
+          "pattern": "line_4",
+          "spawn_special": "line_clear"
+        },
+        {
+          "pattern": "line_5",
+          "spawn_special": "color_clear"
+        },
+        {
+          "pattern": "shape_t_or_l",
+          "spawn_special": "bomb"
+        }
+      ]
+    },
+    "combat": {
+      "turn_structure": {
+        "player_actions_per_turn": 1,
+        "enemy_actions_per_turn": 1,
+        "extra_turn_supported": true
+      },
+      "victory_condition": "all_enemies_dead",
+      "defeat_condition": "player_hp_lte_zero",
+      "damage_pipeline": [
+        "base_tile_effect",
+        "skill_modifiers",
+        "relic_modifiers",
+        "enemy_resistance",
+        "enemy_shield",
+        "final_damage_apply"
+      ],
+      "status_effects_supported": [
+        "burn",
+        "poison",
+        "weak",
+        "vulnerable",
+        "shock",
+        "regen",
+        "barrier"
+      ]
+    },
+    "build": {
+      "build_sources": [
+        "starting_bonus",
+        "relics",
+        "skills",
+        "event_choices",
+        "shop_purchases"
+      ],
+      "build_axes": [
+        "fire_direct_damage",
+        "lightning_chain",
+        "dark_dot",
+        "nature_defense",
+        "hybrid_conversion"
+      ],
+      "design_rule": "빌드는 단순 수치 증가보다 룬 해석 규칙을 바꾸는 효과를 우선한다"
+    },
+    "map": {
+      "structure": "branching_nodes",
+      "node_types": [
+        "battle_normal",
+        "battle_elite",
+        "shop",
+        "event",
+        "rest",
+        "boss"
+      ],
+      "regions_in_mvp": 2,
+      "region_flow": [
+        "region_1",
+        "region_1_boss",
+        "region_2",
+        "final_boss"
+      ]
+    },
+    "meta_progression": {
+      "meta_currency_id": "soul_shard",
+      "grant_on_run_end": true,
+      "grant_formula": {
+        "base_per_run": 10,
+        "per_normal_battle": 2,
+        "per_elite_battle": 6,
+        "per_boss_clear": 20
+      },
+      "unlock_categories": [
+        "starting_bonus_pool",
+        "relic_pool",
+        "event_pool",
+        "character_pool",
+        "quality_of_life_upgrades"
+      ],
+      "meta_design_rule": "메타 성장은 과도한 영구 수치 상승보다 선택지 확대 중심으로 설계"
+    }
+  },
+  "player": {
+    "default_character_id": "runemage",
+    "base_stats": {
+      "max_hp": 100,
+      "hp": 100,
+      "mana": 0,
+      "max_mana": 10,
+      "base_attack_multiplier": 1.0,
+      "base_defense_multiplier": 1.0,
+      "crit_chance": 0.0,
+      "crit_multiplier": 1.5
+    },
+    "resources": {
+      "hp": {
+        "type": "combat_persistent_within_battle"
+      },
+      "mana": {
+        "type": "combat_resource"
+      },
+      "barrier": {
+        "type": "temporary_combat_resource"
+      }
+    },
+    "skill_slots": 2,
+    "relic_slots": "unlimited_passive_pool",
+    "statuses_max_stack_default": 999
+  },
+  "tile_types": [
+    {
+      "id": "fire",
+      "display_name": "화염 룬",
+      "color_hint": "red",
+      "match_effect": {
+        "on_match_3": {
+          "type": "deal_damage",
+          "value": 6,
+          "target_rule": "front_enemy"
+        },
+        "on_match_4_bonus": {
+          "type": "spawn_special",
+          "value": "line_clear"
+        },
+        "on_match_5_bonus": {
+          "type": "spawn_special",
+          "value": "color_clear"
+        }
+      },
+      "keywords": [
+        "attack",
+        "burst"
+      ]
+    },
+    {
+      "id": "water",
+      "display_name": "물 룬",
+      "color_hint": "blue",
+      "match_effect": {
+        "on_match_3": {
+          "type": "gain_mana",
+          "value": 2
+        },
+        "on_match_4_bonus": {
+          "type": "gain_mana",
+          "value": 1
+        },
+        "on_match_5_bonus": {
+          "type": "apply_temp_modifier",
+          "modifier_id": "next_skill_cost_minus_1",
+          "duration_turns": 1
+        }
+      },
+      "keywords": [
+        "mana",
+        "setup"
+      ]
+    },
+    {
+      "id": "nature",
+      "display_name": "자연 룬",
+      "color_hint": "green",
+      "match_effect": {
+        "on_match_3": {
+          "type": "gain_barrier",
+          "value": 5
+        },
+        "on_match_4_bonus": {
+          "type": "heal",
+          "value": 3
+        },
+        "on_match_5_bonus": {
+          "type": "apply_status",
+          "status_id": "regen",
+          "stacks": 1,
+          "duration_turns": 2
+        }
+      },
+      "keywords": [
+        "defense",
+        "sustain"
+      ]
+    },
+    {
+      "id": "lightning",
+      "display_name": "번개 룬",
+      "color_hint": "yellow",
+      "match_effect": {
+        "on_match_3": {
+          "type": "chain_damage",
+          "value": 4,
+          "chain_count": 2,
+          "target_rule": "random_enemies_no_repeat_if_possible"
+        },
+        "on_match_4_bonus": {
+          "type": "spawn_special",
+          "value": "line_clear"
+        },
+        "on_match_5_bonus": {
+          "type": "add_chain_count",
+          "value": 2
+        }
+      },
+      "keywords": [
+        "chain",
+        "tempo"
+      ]
+    },
+    {
+      "id": "dark",
+      "display_name": "암흑 룬",
+      "color_hint": "purple",
+      "match_effect": {
+        "on_match_3": {
+          "type": "apply_status",
+          "status_id": "poison",
+          "stacks": 3,
+          "duration_turns": 3,
+          "target_rule": "front_enemy"
+        },
+        "on_match_4_bonus": {
+          "type": "apply_status",
+          "status_id": "weak",
+          "stacks": 1,
+          "duration_turns": 2,
+          "target_rule": "front_enemy"
+        },
+        "on_match_5_bonus": {
+          "type": "trigger_status_burst",
+          "status_id": "poison",
+          "burst_ratio": 0.5
+        }
+      },
+      "keywords": [
+        "debuff",
+        "damage_over_time"
+      ]
+    }
+  ],
+  "special_tiles": [
+    {
+      "id": "line_clear",
+      "display_name": "라인 룬",
+      "trigger_rule": "matched_or_directly_activated",
+      "effect": {
+        "type": "clear_line",
+        "line_mode": "row_or_column_by_orientation"
+      }
+    },
+    {
+      "id": "bomb",
+      "display_name": "폭발 룬",
+      "trigger_rule": "matched_or_directly_activated",
+      "effect": {
+        "type": "clear_area",
+        "radius": 1
+      }
+    },
+    {
+      "id": "color_clear",
+      "display_name": "컬러 룬",
+      "trigger_rule": "combined_with_any_tile_or_direct_activation",
+      "effect": {
+        "type": "clear_all_of_color",
+        "selection_rule": "other_tile_color"
+      }
+    }
+  ],
+  "status_effects": [
+    {
+      "id": "burn",
+      "type": "dot",
+      "tick_timing": "end_of_target_turn",
+      "default_value_per_stack": 2,
+      "stacking_rule": "duration_refresh_value_stack"
+    },
+    {
+      "id": "poison",
+      "type": "dot",
+      "tick_timing": "end_of_target_turn",
+      "default_value_per_stack": 1,
+      "stacking_rule": "value_stack_duration_refresh"
+    },
+    {
+      "id": "weak",
+      "type": "offense_down",
+      "modifier": -0.25,
+      "stacking_rule": "duration_refresh"
+    },
+    {
+      "id": "vulnerable",
+      "type": "defense_down",
+      "modifier": 0.25,
+      "stacking_rule": "duration_refresh"
+    },
+    {
+      "id": "shock",
+      "type": "chain_damage_taken_up",
+      "modifier": 0.2,
+      "stacking_rule": "duration_refresh"
+    },
+    {
+      "id": "regen",
+      "type": "heal_over_time",
+      "tick_timing": "start_of_owner_turn",
+      "default_value_per_stack": 3,
+      "stacking_rule": "value_stack_duration_refresh"
+    },
+    {
+      "id": "barrier",
+      "type": "damage_absorb",
+      "stacking_rule": "value_stack",
+      "expires": "end_of_battle"
+    }
+  ],
+  "characters": [
+    {
+      "id": "runemage",
+      "display_name": "룬메이지",
+      "role": "starter_all_rounder",
+      "base_stats": {
+        "max_hp": 100,
+        "start_mana": 0,
+        "base_attack_multiplier": 1.0,
+        "base_defense_multiplier": 1.0
+      },
+      "starting_skills": [
+        "fireball",
+        "guard_pulse"
+      ],
+      "starting_bonus_pool": [
+        "start_bonus_fire_damage_up",
+        "start_bonus_lightning_chain_plus",
+        "start_bonus_barrier_plus"
+      ],
+      "design_notes": "모든 속성을 평균적으로 사용할 수 있는 기본 캐릭터"
+    }
+  ],
+  "skills": [
+    {
+      "id": "fireball",
+      "display_name": "화염구",
+      "cost_mana": 5,
+      "targeting": "single_enemy",
+      "effect_script": [
+        {
+          "type": "deal_damage",
+          "value": 18,
+          "element": "fire"
+        }
+      ],
+      "rarity": "starter"
+    },
+    {
+      "id": "guard_pulse",
+      "display_name": "가드 펄스",
+      "cost_mana": 4,
+      "targeting": "self",
+      "effect_script": [
+        {
+          "type": "gain_barrier",
+          "value": 12
+        }
+      ],
+      "rarity": "starter"
+    },
+    {
+      "id": "chain_arc",
+      "display_name": "연쇄 아크",
+      "cost_mana": 6,
+      "targeting": "multi_enemy",
+      "effect_script": [
+        {
+          "type": "chain_damage",
+          "value": 8,
+          "chain_count": 3,
+          "element": "lightning"
+        }
+      ],
+      "rarity": "common"
+    },
+    {
+      "id": "toxic_fog",
+      "display_name": "독안개",
+      "cost_mana": 5,
+      "targeting": "all_enemies",
+      "effect_script": [
+        {
+          "type": "apply_status",
+          "status_id": "poison",
+          "stacks": 2,
+          "duration_turns": 3
+        }
+      ],
+      "rarity": "common"
+    },
+    {
+      "id": "ember_storm",
+      "display_name": "잿불 폭풍",
+      "cost_mana": 7,
+      "targeting": "all_enemies",
+      "effect_script": [
+        {
+          "type": "deal_damage",
+          "value": 10,
+          "element": "fire"
+        },
+        {
+          "type": "apply_status",
+          "status_id": "burn",
+          "stacks": 2,
+          "duration_turns": 2
+        }
+      ],
+      "rarity": "rare"
+    },
+    {
+      "id": "purge_seed",
+      "display_name": "정화의 씨앗",
+      "cost_mana": 5,
+      "targeting": "self",
+      "effect_script": [
+        {
+          "type": "heal",
+          "value": 12
+        },
+        {
+          "type": "remove_negative_statuses",
+          "max_count": 2
+        }
+      ],
+      "rarity": "rare"
+    },
+    {
+      "id": "hex_break",
+      "display_name": "저주 파열",
+      "cost_mana": 6,
+      "targeting": "single_enemy",
+      "effect_script": [
+        {
+          "type": "consume_status_for_damage",
+          "status_id": "poison",
+          "damage_per_stack": 4
+        }
+      ],
+      "rarity": "rare"
+    },
+    {
+      "id": "tempest_drive",
+      "display_name": "폭풍 구동",
+      "cost_mana": 8,
+      "targeting": "self",
+      "effect_script": [
+        {
+          "type": "apply_temp_modifier",
+          "modifier_id": "lightning_chain_plus_2",
+          "duration_turns": 2
+        }
+      ],
+      "rarity": "epic"
+    }
+  ],
+  "starting_bonuses": [
+    {
+      "id": "start_bonus_fire_damage_up",
+      "display_name": "타오르는 시작",
+      "effect_script": [
+        {
+          "type": "modify_tile_effect",
+          "tile_id": "fire",
+          "property": "damage_multiplier",
+          "operation": "add",
+          "value": 0.2
+        }
+      ]
+    },
+    {
+      "id": "start_bonus_lightning_chain_plus",
+      "display_name": "폭풍의 징조",
+      "effect_script": [
+        {
+          "type": "modify_tile_effect",
+          "tile_id": "lightning",
+          "property": "chain_count",
+          "operation": "add",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "start_bonus_barrier_plus",
+      "display_name": "돌의 축복",
+      "effect_script": [
+        {
+          "type": "modify_tile_effect",
+          "tile_id": "nature",
+          "property": "barrier_gain",
+          "operation": "add",
+          "value": 3
+        }
+      ]
+    }
+  ],
+  "relics": [
+    {
+      "id": "relic_burnt_seal",
+      "display_name": "타버린 인장",
+      "rarity": "common",
+      "tags": [
+        "fire",
+        "damage"
+      ],
+      "effect_script": [
+        {
+          "type": "modify_tile_effect",
+          "tile_id": "fire",
+          "property": "damage_multiplier",
+          "operation": "add",
+          "value": 0.25
+        }
+      ]
+    },
+    {
+      "id": "relic_storm_core",
+      "display_name": "폭풍 코어",
+      "rarity": "common",
+      "tags": [
+        "lightning",
+        "chain"
+      ],
+      "effect_script": [
+        {
+          "type": "modify_tile_effect",
+          "tile_id": "lightning",
+          "property": "chain_count",
+          "operation": "add",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "relic_guided_pin",
+      "display_name": "유도 침",
+      "rarity": "rare",
+      "tags": [
+        "lightning",
+        "targeting"
+      ],
+      "effect_script": [
+        {
+          "type": "modify_targeting_rule",
+          "source": "lightning_chain",
+          "new_value": "lowest_hp_enemy"
+        }
+      ]
+    },
+    {
+      "id": "relic_overcharge_device",
+      "display_name": "과충전 장치",
+      "rarity": "rare",
+      "tags": [
+        "lightning",
+        "mana"
+      ],
+      "effect_script": [
+        {
+          "type": "conditional_bonus",
+          "trigger": "on_lightning_match",
+          "condition": {
+            "match_count_gte": 4
+          },
+          "bonus": {
+            "type": "gain_mana",
+            "value": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "relic_thorn_vine",
+      "display_name": "가시 덩굴",
+      "rarity": "common",
+      "tags": [
+        "nature",
+        "barrier",
+        "thorns"
+      ],
+      "effect_script": [
+        {
+          "type": "trigger_on_gain_barrier",
+          "effect": {
+            "type": "deal_damage",
+            "value": 3,
+            "target_rule": "front_enemy"
+          }
+        }
+      ]
+    },
+    {
+      "id": "relic_black_tongue",
+      "display_name": "검은 혀",
+      "rarity": "rare",
+      "tags": [
+        "dark",
+        "execute",
+        "explosion"
+      ],
+      "effect_script": [
+        {
+          "type": "trigger_on_enemy_death_if_statused",
+          "status_id": "poison",
+          "effect": {
+            "type": "deal_damage",
+            "value": 8,
+            "target_rule": "adjacent_enemies"
+          }
+        }
+      ]
+    },
+    {
+      "id": "relic_greedy_eye",
+      "display_name": "탐식의 눈",
+      "rarity": "rare",
+      "tags": [
+        "dark",
+        "lifesteal"
+      ],
+      "effect_script": [
+        {
+          "type": "lifesteal_from_status_damage",
+          "status_id": "poison",
+          "ratio": 0.5
+        }
+      ]
+    },
+    {
+      "id": "relic_calm_grail",
+      "display_name": "고요의 잔",
+      "rarity": "epic",
+      "tags": [
+        "water",
+        "mana",
+        "spell"
+      ],
+      "effect_script": [
+        {
+          "type": "conditional_bonus",
+          "trigger": "on_water_match",
+          "condition": {
+            "match_count_gte": 5
+          },
+          "bonus": {
+            "type": "apply_temp_modifier",
+            "modifier_id": "next_skill_free",
+            "duration_turns": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "relic_seed_oath",
+      "display_name": "새싹의 서약",
+      "rarity": "common",
+      "tags": [
+        "nature",
+        "heal"
+      ],
+      "effect_script": [
+        {
+          "type": "counter_trigger",
+          "counter_id": "nature_match_counter",
+          "increment_on": "on_nature_match",
+          "threshold": 3,
+          "on_threshold": [
+            {
+              "type": "heal",
+              "value": 8
+            },
+            {
+              "type": "reset_counter",
+              "counter_id": "nature_match_counter"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "relic_reignite_ring",
+      "display_name": "재점화 고리",
+      "rarity": "legendary",
+      "tags": [
+        "fire",
+        "special",
+        "repeat"
+      ],
+      "effect_script": [
+        {
+          "type": "chance_to_repeat_special_effect",
+          "special_tile_id": "line_clear",
+          "chance": 0.25
+        }
+      ]
+    }
+  ],
+  "enemies": [
+    {
+      "id": "enemy_wolf_raider",
+      "display_name": "돌진 늑대",
+      "category": "normal",
+      "stats": {
+        "max_hp": 30,
+        "attack": 8,
+        "defense": 0
+      },
+      "intent_pattern": [
+        {
+          "turn": 1,
+          "action": "attack",
+          "value": 8
+        },
+        {
+          "turn": 2,
+          "action": "attack",
+          "value": 12
+        }
+      ],
+      "ai_loop": "repeat_pattern",
+      "traits": [
+        "early_game_pressure"
+      ]
+    },
+    {
+      "id": "enemy_toxic_shaman",
+      "display_name": "독성 주술사",
+      "category": "normal",
+      "stats": {
+        "max_hp": 26,
+        "attack": 5,
+        "defense": 0
+      },
+      "intent_pattern": [
+        {
+          "turn": 1,
+          "action": "apply_status",
+          "status_id": "poison",
+          "stacks": 2,
+          "duration_turns": 3,
+          "target": "player"
+        },
+        {
+          "turn": 2,
+          "action": "attack",
+          "value": 6
+        }
+      ],
+      "ai_loop": "repeat_pattern",
+      "traits": [
+        "attrition"
+      ]
+    },
+    {
+      "id": "enemy_electric_devourer",
+      "display_name": "전기 포식자",
+      "category": "elite",
+      "stats": {
+        "max_hp": 72,
+        "attack": 10,
+        "defense": 1
+      },
+      "resistances": [
+        {
+          "element": "lightning",
+          "ratio": 0.5
+        }
+      ],
+      "intent_pattern": [
+        {
+          "turn": 1,
+          "action": "attack",
+          "value": 10
+        },
+        {
+          "turn": 2,
+          "action": "gain_barrier",
+          "value": 10
+        }
+      ],
+      "ai_loop": "repeat_pattern",
+      "traits": [
+        "lightning_counter"
+      ]
+    },
+    {
+      "id": "enemy_mirror_knight",
+      "display_name": "거울 기사",
+      "category": "elite",
+      "stats": {
+        "max_hp": 80,
+        "attack": 9,
+        "defense": 2
+      },
+      "traits": [
+        "reflect_direct_damage_20_percent"
+      ],
+      "intent_pattern": [
+        {
+          "turn": 1,
+          "action": "stance_reflect",
+          "value": 0.2
+        },
+        {
+          "turn": 2,
+          "action": "attack",
+          "value": 14
+        }
+      ],
+      "ai_loop": "repeat_pattern"
+    }
+  ],
+  "bosses": [
+    {
+      "id": "boss_ember_giant",
+      "display_name": "잿불 거인",
+      "region": 1,
+      "stats": {
+        "max_hp": 150,
+        "attack": 12,
+        "defense": 2
+      },
+      "phases": [
+        {
+          "phase_id": "phase_1",
+          "hp_threshold_gte": 0.5,
+          "actions": [
+            {
+              "action": "attack",
+              "value": 12
+            },
+            {
+              "action": "spawn_hazard",
+              "hazard_id": "ember_seed",
+              "count": 2
+            }
+          ]
+        },
+        {
+          "phase_id": "phase_2",
+          "hp_threshold_lt": 0.5,
+          "actions": [
+            {
+              "action": "gain_resistance",
+              "element": "fire",
+              "ratio": 0.25
+            },
+            {
+              "action": "attack",
+              "value": 16
+            }
+          ]
+        }
+      ],
+      "design_role": "화염 몰빵 카운터 및 특수룬 활용 유도"
+    },
+    {
+      "id": "boss_eye_of_storm",
+      "display_name": "번개의 눈",
+      "region": 2,
+      "stats": {
+        "max_hp": 180,
+        "attack": 14,
+        "defense": 2
+      },
+      "traits": [
+        "special_tile_triggered_hazard_response"
+      ],
+      "actions": [
+        {
+          "action": "attack",
+          "value": 14
+        },
+        {
+          "action": "jam_random_tiles",
+          "count": 3
+        }
+      ],
+      "design_role": "연쇄 빌드 과의존 카운터"
+    }
+  ],
+  "hazards": [
+    {
+      "id": "ember_seed",
+      "display_name": "불씨",
+      "on_turn_end": {
+        "type": "deal_damage",
+        "value": 4,
+        "target": "player"
+      },
+      "clear_rule": "destroy_by_match_or_special_effect"
+    },
+    {
+      "id": "jammed_tile",
+      "display_name": "봉인 룬",
+      "on_state": {
+        "type": "tile_locked"
+      },
+      "clear_rule": "adjacent_match_or_special_effect"
+    }
+  ],
+  "regions": [
+    {
+      "id": "region_1",
+      "display_name": "잿빛 숲",
+      "theme_tags": [
+        "tutorial_region",
+        "fire_hazards",
+        "simple_enemy_patterns"
+      ],
+      "enemy_pool": [
+        "enemy_wolf_raider",
+        "enemy_toxic_shaman"
+      ],
+      "elite_pool": [
+        "enemy_mirror_knight"
+      ],
+      "boss_id": "boss_ember_giant"
+    },
+    {
+      "id": "region_2",
+      "display_name": "폭풍 회랑",
+      "theme_tags": [
+        "advanced_region",
+        "lightning_hazards",
+        "higher_build_check"
+      ],
+      "enemy_pool": [
+        "enemy_toxic_shaman"
+      ],
+      "elite_pool": [
+        "enemy_electric_devourer"
+      ],
+      "boss_id": "boss_eye_of_storm"
+    }
+  ],
+  "map_generation": {
+    "nodes_per_region_target": 8,
+    "min_branch_count": 2,
+    "max_branch_count": 3,
+    "node_distribution_weights": {
+      "battle_normal": 50,
+      "battle_elite": 10,
+      "shop": 10,
+      "event": 15,
+      "rest": 10,
+      "boss": 5
+    },
+    "rules": [
+      "boss node must be final node in region",
+      "at least one shop before each boss",
+      "first node cannot be elite",
+      "rest nodes cannot appear consecutively more than 2 times"
+    ]
+  },
+  "events": [
+    {
+      "id": "event_blood_altar",
+      "display_name": "피의 제단",
+      "choices": [
+        {
+          "choice_id": "lose_hp_gain_rare_relic",
+          "cost": {
+            "hp_percent": 0.15
+          },
+          "reward": {
+            "type": "relic_rarity_offer",
+            "rarity": "rare",
+            "count": 1
+          }
+        },
+        {
+          "choice_id": "leave",
+          "cost": {},
+          "reward": {}
+        }
+      ]
+    },
+    {
+      "id": "event_shifting_pool",
+      "display_name": "일그러진 웅덩이",
+      "choices": [
+        {
+          "choice_id": "increase_water_spawn",
+          "cost": {},
+          "reward": {
+            "type": "run_modifier",
+            "modifier_id": "water_spawn_weight_up"
+          }
+        },
+        {
+          "choice_id": "increase_dark_spawn",
+          "cost": {},
+          "reward": {
+            "type": "run_modifier",
+            "modifier_id": "dark_spawn_weight_up"
+          }
+        }
+      ]
+    },
+    {
+      "id": "event_relic_smelter",
+      "display_name": "유물 용광로",
+      "choices": [
+        {
+          "choice_id": "destroy_one_gain_upgrade_offer",
+          "cost": {
+            "destroy_relic_count": 1
+          },
+          "reward": {
+            "type": "relic_upgrade_offer",
+            "count": 1
+          }
+        },
+        {
+          "choice_id": "leave",
+          "cost": {},
+          "reward": {}
+        }
+      ]
+    }
+  ],
+  "shops": {
+    "currencies": [
+      "gold"
+    ],
+    "base_inventory_slots": 4,
+    "reroll_cost_sequence": [
+      10,
+      20,
+      30
+    ],
+    "item_categories": [
+      "relic",
+      "skill",
+      "potion",
+      "heal",
+      "utility"
+    ],
+    "price_rules": {
+      "relic_common": 60,
+      "relic_rare": 100,
+      "relic_epic": 150,
+      "skill_common": 80,
+      "heal_20_percent_hp": 35,
+      "reroll_base": 10
+    }
+  },
+  "reward_tables": {
+    "post_normal_battle": {
+      "gold": {
+        "min": 15,
+        "max": 25
+      },
+      "relic_offer_count": 3,
+      "relic_pick_count": 1,
+      "skill_offer_chance": 0.15
+    },
+    "post_elite_battle": {
+      "gold": {
+        "min": 35,
+        "max": 50
+      },
+      "relic_offer_count": 3,
+      "relic_pick_count": 1,
+      "guaranteed_rarity_min": "rare"
+    },
+    "post_boss_battle": {
+      "gold": {
+        "min": 80,
+        "max": 120
+      },
+      "relic_offer_count": 3,
+      "relic_pick_count": 1,
+      "guaranteed_rarity_min": "epic"
+    }
+  },
+  "economy": {
+    "combat_currency": {
+      "id": "gold",
+      "carry_over_within_run": true,
+      "reset_on_run_end": true
+    },
+    "meta_currency": {
+      "id": "soul_shard",
+      "carry_over_between_runs": true
+    },
+    "economy_rules": [
+      "gold is used only inside a run",
+      "soul_shard is used only outside a run",
+      "relic power should come mainly from synergy rather than rarity inflation"
+    ]
+  },
+  "progression": {
+    "meta_unlocks": [
+      {
+        "id": "unlock_start_bonus_slot_2",
+        "cost_soul_shard": 50,
+        "effect": "add_one_more_choice_to_starting_bonus_selection"
+      },
+      {
+        "id": "unlock_new_relic_pack_lightning",
+        "cost_soul_shard": 80,
+        "effect": "expand_relic_pool_with_lightning_synergy_set_b"
+      },
+      {
+        "id": "unlock_character_plague_caster",
+        "cost_soul_shard": 150,
+        "effect": "unlock_new_character"
+      }
+    ],
+    "run_end_summary_fields": [
+      "region_reached",
+      "bosses_defeated",
+      "relics_collected",
+      "build_tags_summary",
+      "damage_breakdown_by_tile_type",
+      "meta_currency_gained"
+    ]
+  },
+  "ui": {
+    "required_screens": [
+      "main_menu",
+      "meta_progression",
+      "run_map",
+      "battle",
+      "reward_select",
+      "shop",
+      "event",
+      "pause",
+      "run_result"
+    ],
+    "battle_hud_requirements": [
+      "player_hp",
+      "player_mana",
+      "player_barrier",
+      "enemy_hp",
+      "enemy_intent",
+      "active_status_icons",
+      "build_summary_button",
+      "skill_buttons",
+      "turn_counter"
+    ],
+    "ux_rules": [
+      "enemy next action must always be visible",
+      "current important relic effects should be inspectable within 2 taps",
+      "special tile meaning must be understandable without reading long text",
+      "damage preview is recommended for skills but optional for matches in MVP"
+    ]
+  },
+  "audio_visual": {
+    "art_keywords": [
+      "dark_fantasy",
+      "high_readability",
+      "glowing_runes",
+      "clean_board_silhouette"
+    ],
+    "vfx_priorities": [
+      "cascade_feedback",
+      "special_tile_activation",
+      "chain_damage_travel",
+      "status_application_feedback"
+    ],
+    "sfx_priorities": [
+      "match_pop",
+      "chain_rise",
+      "special_blast",
+      "reward_pick"
+    ]
+  },
+  "save_schema": {
+    "profile_save": {
+      "meta_unlock_ids": [
+        "string"
+      ],
+      "meta_currency": {
+        "soul_shard": "int"
+      },
+      "unlocked_character_ids": [
+        "string"
+      ],
+      "settings": {
+        "master_volume": "float",
+        "sfx_volume": "float",
+        "bgm_volume": "float",
+        "language": "string"
+      }
+    },
+    "run_save": {
+      "seed": "int",
+      "character_id": "string",
+      "current_region_id": "string",
+      "current_node_id": "string",
+      "player_state": {
+        "hp": "int",
+        "max_hp": "int",
+        "mana": "int",
+        "barrier": "int",
+        "statuses": [
+          {
+            "status_id": "string",
+            "stacks": "int",
+            "duration": "int"
+          }
+        ]
+      },
+      "equipped_skill_ids": [
+        "string"
+      ],
+      "owned_relic_ids": [
+        "string"
+      ],
+      "run_modifiers": [
+        "string"
+      ],
+      "gold": "int",
+      "map_state": {
+        "visited_node_ids": [
+          "string"
+        ],
+        "generated_nodes": [
+          "object"
+        ]
+      },
+      "battle_state_optional": {
+        "board_tiles": [
+          [
+            "tile_instance"
+          ]
+        ],
+        "enemy_instances": [
+          "object"
+        ],
+        "turn_index": "int"
+      }
+    }
+  },
+  "code_architecture_hint": {
+    "recommended_modules": [
+      "GameBootstrap",
+      "RunManager",
+      "MapManager",
+      "BattleManager",
+      "BoardManager",
+      "MatchResolver",
+      "TileEffectResolver",
+      "SpecialTileResolver",
+      "StatusSystem",
+      "EnemyAIResolver",
+      "RelicSystem",
+      "SkillSystem",
+      "RewardSystem",
+      "ShopSystem",
+      "EventSystem",
+      "MetaProgressionSystem",
+      "SaveSystem",
+      "UIFlowManager"
+    ],
+    "data_driven_rules": [
+      "all relics should be defined as data plus effect script",
+      "enemy behaviors should use intent pattern data where possible",
+      "tile behavior should be configurable without code changes",
+      "map generation parameters should be externalized"
+    ],
+    "effect_script_primitives": [
+      "deal_damage",
+      "chain_damage",
+      "gain_mana",
+      "gain_barrier",
+      "heal",
+      "apply_status",
+      "remove_status",
+      "spawn_special",
+      "modify_tile_effect",
+      "modify_targeting_rule",
+      "conditional_bonus",
+      "trigger_on_gain_barrier",
+      "counter_trigger",
+      "chance_to_repeat_special_effect",
+      "consume_status_for_damage",
+      "apply_temp_modifier"
+    ]
+  },
+  "balance_notes": {
+    "mvp_balance_principles": [
+      "초반 빌드는 빨리 방향이 잡혀야 한다",
+      "일반 전투는 3~6턴 안에 끝나는 것을 목표로 한다",
+      "엘리트는 현재 빌드의 약점을 시험해야 한다",
+      "보스는 특정 속성 몰빵에 대한 카운터를 하나쯤 가져야 한다",
+      "유물은 수치 증가보다 플레이 방식 변화를 더 많이 제공해야 한다"
+    ],
+    "red_flags": [
+      "lightning build becomes strictly best in all situations",
+      "fire build kills bosses too quickly without setup",
+      "nature build creates unwinnable stall states",
+      "dark build feels too slow before relic support",
+      "special tile cascades create excessive randomness without player agency"
+    ]
+  },
+  "content_counts": {
+    "characters": 1,
+    "tile_types": 5,
+    "special_tiles": 3,
+    "skills": 8,
+    "relics": 10,
+    "normal_enemies": 2,
+    "elite_enemies": 2,
+    "bosses": 2,
+    "regions": 2,
+    "events": 3,
+    "starting_bonuses": 3
+  }
+}
